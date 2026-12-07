@@ -3,12 +3,14 @@ import { NavLink, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { logoutSuccess } from "../slices/userSlice";
-import { clearMaintenances, getMaintenancesList } from "../slices/maintenancesSlice";
+// ✅ ИМПОРТ resetFilter для явного сброса фильтра при выходе
+import { resetFilter, getMaintenancesList } from "../slices/maintenancesSlice";
 
 export default function BottomNav() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { isAuthenticated } = useAppSelector((s) => s.user);
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -27,11 +29,15 @@ export default function BottomNav() {
     try {
       await axios.post("/api/users/logout", {}, { withCredentials: true });
     } catch {
-      // Локально завершаем сессию в Redux
+      // Локально завершаем сессию в Redux даже если сервер недоступен
     } finally {
+      // ✅ ИСПРАВЛЕНО: явно сбрасываем фильтр пользователя (требование методички)
+      dispatch(resetFilter());
+      // Сбрасываем состояние пользователя
       dispatch(logoutSuccess());
-      dispatch(clearMaintenances());
+      // Перезагружаем список услуг с сброшенным фильтром (покажет mock для гостя, если бэк недоступен)
       dispatch(getMaintenancesList());
+
       setIsMenuOpen(false);
       navigate("/login");
     }
@@ -63,7 +69,11 @@ export default function BottomNav() {
         {/* Кнопка Вход/Выход (справа) */}
         <div className="nav__auth">
           {isAuthenticated ? (
-            <button type="button" className="nav__link nav__link--auth" onClick={handleLogout}>
+            <button
+              type="button"
+              className="nav__link nav__link--auth"
+              onClick={handleLogout}
+            >
               Выход
             </button>
           ) : (
@@ -84,7 +94,12 @@ export default function BottomNav() {
             {links.map(
               (link) =>
                 !link.hidden && (
-                  <NavLink key={link.to} to={link.to} className="nav__link" onClick={closeMenu}>
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    className="nav__link"
+                    onClick={closeMenu}
+                  >
                     {link.label}
                   </NavLink>
                 )
@@ -101,7 +116,11 @@ export default function BottomNav() {
                 Выход
               </button>
             ) : (
-              <NavLink to="/login" className="nav__link nav__link--auth" onClick={closeMenu}>
+              <NavLink
+                to="/login"
+                className="nav__link nav__link--auth"
+                onClick={closeMenu}
+              >
                 Вход
               </NavLink>
             )}

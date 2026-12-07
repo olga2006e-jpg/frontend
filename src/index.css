@@ -566,7 +566,7 @@ body {
 /* ===== Лента ===== */
 .feed-page {
   background: #111;
-  height: 100vh;
+  height: 100dvh;
   width: 100%;
   overflow: hidden;
   display: flex;
@@ -781,6 +781,13 @@ body {
   .nav__mobile-wrapper {
     display: flex;
     margin: 0 auto;
+  }
+  /* ✅ ГЛАВНОЕ: меню открывается ВВЕРХ, а не вниз */
+  .nav__mobile-menu {
+    top: auto;
+    bottom: 50px;
+    right: 10px;
+    left: auto;
   }
   .app-page {
     padding-bottom: 60px;
