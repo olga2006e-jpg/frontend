@@ -570,23 +570,22 @@ export class Api<SecurityDataType extends unknown> {
      * @request GET:/api/maintenances
      */
     listMaintenancesApiMaintenancesGet: (
-      query?: {
-        /** Search */
-        search?: string | null;
-        /** Tariff From */
-        tariff_from?: number | null;
-        /** Tariff To */
-        tariff_to?: number | null;
-      },
-      params: RequestParams = {},
-    ) =>
-      this.http.request<MaintenanceCatalogDto[], HTTPValidationError>({
-        path: `/api/maintenances`,
-        method: "GET",
-        query: query,
-        format: "json",
-        ...params,
-      }),
+    query?: {
+      search?: string | null;
+      tariff_from?: number | null;
+      tariff_to?: number | null;
+      page?: number;      // ← ДОБАВЬТЕ
+      limit?: number;     // ← ДОБАВЬТЕ
+    },
+    params: RequestParams = {},
+  ) =>
+    this.http.request<PaginatedMaintenanceResponse, HTTPValidationError>({  // ← ИЗМЕНИТЕ ТИП
+      path: `/api/maintenances`,
+      method: "GET",
+      query: query,
+      format: "json",
+      ...params,
+    }),
 
     /**
      * No description
@@ -786,4 +785,12 @@ export class Api<SecurityDataType extends unknown> {
         ...params,
       }),
   };
+}
+
+export interface PaginatedMaintenanceResponse {
+    items: MaintenanceCatalogDto[];
+    total: number;
+    page: number;
+    limit: number;
+    total_pages: number;
 }

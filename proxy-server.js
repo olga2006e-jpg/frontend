@@ -31,7 +31,7 @@ if (!fs.existsSync(KEY_PATH) || !fs.existsSync(CERT_PATH)) {
 
 // 1. API → FastAPI бэкенд (порт 8000)
 app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:8000',
+  target: 'http://localhost:8000/api',   // ← ДОБАВЛЕНО /api в конце
   changeOrigin: true,
   secure: false,
   logLevel: 'info',
@@ -39,18 +39,18 @@ app.use('/api', createProxyMiddleware({
 
 // 2. MinIO/S3 хранилище (порт 9000) — для изображений
 app.use('/medialab1', createProxyMiddleware({
-  target: 'http://localhost:9000',
+  target: 'http://localhost:9000/medialab1',   // ← ДОБАВЛЕНО /medialab1 в конце
   changeOrigin: true,
   secure: false,
   logLevel: 'info',
 }));
 
-// 3. Фронтенд → Vite dev-сервер (порт 5173)
+// 3. Фронтенд → Vite dev-сервер (порт 5173) — без изменений
 app.use('/', createProxyMiddleware({
   target: 'https://localhost:5173',
   changeOrigin: true,
   secure: false,
-  ws: true, // поддержка WebSocket для HMR
+  ws: true,
   logLevel: 'info',
 }));
 

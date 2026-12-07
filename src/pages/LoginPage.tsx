@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Form, Button, Alert, Spinner } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
+import { api } from "../api";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { loginSuccess, loginFailure } from "../slices/userSlice";
 import BottomNav from "../components/BottomNav";
@@ -19,21 +19,16 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await axios.post(
-        "/api/users/login",
-        { username, password },
-        { withCredentials: true }
-      );
+      const response = await api.api.loginApiUsersLoginPost({
+        username,
+        password,
+      });
       const userLogin: string =
-        response.data?.username ?? response.data?.login ?? username;
+        response.data?.username ?? response.data?.user_id ?? username;
       dispatch(loginSuccess(userLogin));
       navigate("/catalog");
     } catch (err) {
-      const message =
-        axios.isAxiosError(err) && err.response?.data?.message
-          ? String(err.response.data.message)
-          : "Неверный логин или пароль";
-      dispatch(loginFailure(message));
+      dispatch(loginFailure("Неверный логин или пароль"));
     } finally {
       setLoading(false);
     }

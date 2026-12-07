@@ -1,209 +1,296 @@
-import { createSlice, createAsyncThunk, type PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit'; // ← type-only import
 import { api } from '../api';
-import type { MaintenanceDto } from '../types';
-import { MOCK_MAINTENANCES, MOCK_LIKED_IDS } from '../data/mock';
-import type { RootState } from '../store';
+import type {
+  MaintenanceCatalogDto,
+  PaginatedMaintenanceResponse,
+} from '../api/Api';
 
-interface Filter {
-  from: number;
-  to: number;
+// ========================================
+// ИНТЕРФЕЙСЫ
+// ========================================
+export interface MaintenanceDto {
+  id: number;
+  title: string;
+  description: string;
+  image_url?: string;
+  video_url?: string;
+  speed_kmh: number;
+  price_per_km: number;
+  likes: number;
+  is_mine?: number;
+  is_liked?: number;
 }
 
 interface MaintenancesState {
   items: MaintenanceDto[];
-  filter: Filter;
   loading: boolean;
-  likedIds: number[];
   error: string | null;
   isMockMode: boolean;
+  filter: {
+    from: number | '';
+    to: number | '';
+  };
+  currentPage: number;
+  totalPages: number;
+  total: number;
+  limit: number;
+  likedIds: number[];
 }
 
 const initialState: MaintenancesState = {
   items: [],
-  filter: { from: 0, to: 1000 },
   loading: false,
-  likedIds: MOCK_LIKED_IDS,
   error: null,
   isMockMode: false,
+  filter: { from: '', to: '' },
+  currentPage: 1,
+  totalPages: 0,
+  total: 0,
+  limit: 10,
+  likedIds: [],
 };
 
-export const getMaintenancesList = createAsyncThunk(
-  'maintenances/getList',
-  async (_, { getState, rejectWithValue }) => {
-    const state = getState() as RootState;
-    const { from, to } = state.maintenances.filter;
-    const isGuest = !state.user.isAuthenticated;
+// ========================================
+// THUNK: ПОЛУЧИТЬ СПИСОК С ПАГИНАЦИЕЙ
+// ========================================
+export const getMaintenancesList = createAsyncThunk<
+  PaginatedMaintenanceResponse,
+  void,
+  { state: { maintenances: MaintenancesState; user: { isAuthenticated: boolean } } }
+>('maintenances/getList', async (_, { getState, rejectWithValue }) => {
+  const state = getState();
+  const { from, to } = state.maintenances.filter;
+  const { currentPage, limit } = state.maintenances;
+  const isGuest = !state.user.isAuthenticated;
 
-    try {
-      const response = await api.api.listMaintenancesApiMaintenancesGet({
-        tariff_from: from,
-        tariff_to: to,
-      });
-      return response.data.map((item) => ({
-        id: item.id,
-        title: item.title,
-        description: item.description,
-        image_url: item.image_url ?? undefined,
-        video_url: item.video_url ?? undefined,
-        speed_kmh: item.speed_kmh,
-        price_per_km: item.price_per_km,
-        likes: item.likes,
-      })) as MaintenanceDto[];
-    } catch {
-      return rejectWithValue({ message: 'Сервер недоступен', isGuest });
-    }
+  try {
+    const response = await api.api.listMaintenancesApiMaintenancesGet({
+      tariff_from: from !== '' ? Number(from) : undefined,
+      tariff_to: to !== '' ? Number(to) : undefined,
+      page: currentPage,
+      limit: limit,
+    });
+    return response.data;
+  } catch {
+    return rejectWithValue({ message: 'Сервер недоступен', isGuest });
   }
-);
+});
 
-export const createMaintenance = createAsyncThunk(
+// ========================================
+// THUNK: СОЗДАТЬ ЧЕРНОВИК
+// ========================================
+export const createMaintenance = createAsyncThunk<
+  MaintenanceCatalogDto,
+  {
+    title: string;
+    description: string;
+    speed_kmh: number;
+    price_per_km: number;
+    image: File | null;
+    video: File | null;
+  },
+  { rejectValue: { message: string; isGuest: boolean } }
+>(
   'maintenances/create',
-  async (
-    data: {
-      title: string;
-      description: string;
-      speed_kmh: number;
-      price_per_km: number;
-      image?: File | null;
-      video?: File | null;
-    },
-    { rejectWithValue }
-  ) => {
+  async (data, { rejectWithValue }) => {
     try {
-      const draftRes = await api.api.createMaintenanceApiMaintenancesPost({
+      // ← Передаём объект, а не FormData. HttpClient сам превратит его в FormData
+      // благодаря type: ContentType.FormData в Api.ts
+      const response = await api.api.createMaintenanceApiMaintenancesPost({
         title: data.title,
-        image: data.image ?? undefined,
-        video: data.video ?? undefined,
+        image: data.image,
+        video: data.video,
       });
+      return response.data;
+    } catch {
+      return rejectWithValue({ message: 'Сервер недоступен', isGuest: false });
+    }
+  }
+);
 
-      const pubRes = await api.api.publishMaintenanceApiMaintenancesMaintenanceIdPublishPut(
-        draftRes.data.id,
-        {
-          description: data.description,
-          speed_kmh: data.speed_kmh,
-          price_per_km: data.price_per_km,
-        }
+// ========================================
+// THUNK: ОПУБЛИКОВАТЬ
+// ========================================
+export const publishMaintenance = createAsyncThunk<
+  MaintenanceCatalogDto,
+  { id: number; dto: { description: string; speed_kmh: number; price_per_km: number } },
+  { rejectValue: { message: string; isGuest: boolean } }
+>(
+  'maintenances/publish',
+  async ({ id, dto }, { rejectWithValue }) => {
+    try {
+      const response = await api.api.publishMaintenanceApiMaintenancesMaintenanceIdPublishPut(
+        id,
+        dto
       );
-
-      const item = pubRes.data;
-      return {
-        id: item.id,
-        title: item.title,
-        description: item.description,
-        image_url: item.image_url ?? undefined,
-        video_url: item.video_url ?? undefined,
-        speed_kmh: item.speed_kmh,
-        price_per_km: item.price_per_km,
-        likes: item.likes,
-      } as MaintenanceDto;
+      return response.data;
     } catch {
-      return rejectWithValue('Ошибка при создании и публикации транспорта');
+      return rejectWithValue({ message: 'Сервер недоступен', isGuest: false });
     }
   }
 );
 
-export const deleteMaintenance = createAsyncThunk(
-  'maintenances/delete',
-  async (id: number, { rejectWithValue }) => {
-    try {
-      await api.api.deleteMaintenanceApiMaintenancesMaintenanceIdDelete(id);
-      return id;
-    } catch {
-      return rejectWithValue('Ошибка при удалении записи');
-    }
+// ========================================
+// THUNK: УДАЛИТЬ
+// ========================================
+export const deleteMaintenance = createAsyncThunk<
+  number,
+  number,
+  { rejectValue: { message: string; isGuest: boolean } }
+>('maintenances/delete', async (id, { rejectWithValue }) => {
+  try {
+    await api.api.deleteMaintenanceApiMaintenancesMaintenanceIdDelete(id);
+    return id;
+  } catch {
+    return rejectWithValue({ message: 'Сервер недоступен', isGuest: false });
   }
-);
+});
 
-export const toggleLikeMaintenance = createAsyncThunk(
-  'maintenances/toggleLike',
-  async (id: number, { getState, rejectWithValue }) => {
-    const state = getState() as RootState;
-    const isCurrentlyLiked = state.maintenances.likedIds.includes(id);
-    const nextValue = isCurrentlyLiked ? 0 : 1;
-
-    try {
-      const response = await api.api.likeMaintenanceApiMaintenancesMaintenanceIdLikePost(id, {
-        value: nextValue,
-      });
-      return { id, isLiked: nextValue === 1, data: response.data };
-    } catch {
-      return rejectWithValue('Ошибка при обновлении лайка');
-    }
+// ========================================
+// THUNK: ЛАЙК
+// ========================================
+export const toggleLikeMaintenance = createAsyncThunk<
+  { id: number; likes: number; liked: boolean },
+  number,
+  { rejectValue: { message: string; isGuest: boolean } }
+>('maintenances/toggleLike', async (id, { rejectWithValue }) => {
+  try {
+    const response = await api.api.likeMaintenanceApiMaintenancesMaintenanceIdLikePost(id, {
+      value: 1,
+    });
+    return response.data;
+  } catch {
+    return rejectWithValue({ message: 'Сервер недоступен', isGuest: false });
   }
-);
+});
 
+// ========================================
+// СЛАЙС
+// ========================================
 const maintenancesSlice = createSlice({
   name: 'maintenances',
   initialState,
   reducers: {
-    setFilter: (state, action: PayloadAction<Filter>) => {
+    setFilter(state, action: PayloadAction<{ from: number | ''; to: number | '' }>) {
       state.filter = action.payload;
+      state.currentPage = 1;
     },
-    resetFilter: (state) => {
-      state.filter = { from: 0, to: 1000 };
+    setCurrentPage(state, action: PayloadAction<number>) {
+      state.currentPage = action.payload;
     },
-    clearMaintenances: (state) => {
+    resetFilter(state) {
       state.items = [];
-      state.filter = { from: 0, to: 1000 };
+      state.loading = false;
       state.error = null;
       state.isMockMode = false;
+      state.filter = { from: '', to: '' };
+      state.currentPage = 1;
+      state.totalPages = 0;
+      state.total = 0;
+      state.likedIds = [];
     },
   },
   extraReducers: (builder) => {
     builder
+      // ===== getList =====
+      .addCase(getMaintenancesList.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
       .addCase(getMaintenancesList.fulfilled, (state, action) => {
-        state.items = action.payload;
+        state.loading = false;
+        state.items = action.payload.items.map((item) => ({
+          id: item.id,
+          title: item.title,
+          description: item.description,
+          image_url: item.image_url ?? undefined,
+          video_url: item.video_url ?? undefined,
+          speed_kmh: item.speed_kmh,
+          price_per_km: item.price_per_km,
+          likes: item.likes,
+          is_mine: item.is_mine ?? 0,
+        }));
+        state.total = action.payload.total;
+        state.totalPages = action.payload.total_pages;
+        state.currentPage = action.payload.page;
         state.isMockMode = false;
       })
       .addCase(getMaintenancesList.rejected, (state, action) => {
+        state.loading = false;
         const payload = action.payload as { message: string; isGuest: boolean } | undefined;
-        state.error = payload?.message ?? 'Ошибка загрузки данных';
         if (payload?.isGuest) {
-          const { from, to } = state.filter;
-          state.items = MOCK_MAINTENANCES.filter(
-            (m) => m.price_per_km >= from && m.price_per_km <= to
-          );
           state.isMockMode = true;
+          state.error = null;
+        } else {
+          state.error = payload?.message ?? 'Ошибка загрузки';
         }
+      })
+
+      // ===== create =====
+      .addCase(createMaintenance.pending, (state) => {
+        state.loading = true;
+        state.error = null;
       })
       .addCase(createMaintenance.fulfilled, (state, action) => {
-        state.items.push(action.payload);
+        state.loading = false;
+        state.items.push({
+          id: action.payload.id,
+          title: action.payload.title,
+          description: action.payload.description,
+          image_url: action.payload.image_url ?? undefined,
+          video_url: action.payload.video_url ?? undefined,
+          speed_kmh: action.payload.speed_kmh,
+          price_per_km: action.payload.price_per_km,
+          likes: action.payload.likes,
+          is_mine: action.payload.is_mine ?? 0,
+        });
       })
+      .addCase(createMaintenance.rejected, (state, action) => {
+        state.loading = false;
+        state.error = (action.payload as { message: string })?.message ?? 'Ошибка создания';
+      })
+
+      // ===== publish =====
+      .addCase(publishMaintenance.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(publishMaintenance.fulfilled, (state, action) => {
+        state.loading = false;
+        const idx = state.items.findIndex((i) => i.id === action.payload.id);
+        if (idx >= 0) {
+          state.items[idx] = {
+            ...state.items[idx],
+            ...action.payload,
+            image_url: action.payload.image_url ?? undefined,
+            video_url: action.payload.video_url ?? undefined,
+          };
+        }
+      })
+      .addCase(publishMaintenance.rejected, (state, action) => {
+        state.loading = false;
+        state.error = (action.payload as { message: string })?.message ?? 'Ошибка публикации';
+      })
+
+      // ===== delete =====
       .addCase(deleteMaintenance.fulfilled, (state, action) => {
-        state.items = state.items.filter((m) => m.id !== action.payload);
+        state.items = state.items.filter((i) => i.id !== action.payload);
       })
+
+      // ===== like =====
       .addCase(toggleLikeMaintenance.fulfilled, (state, action) => {
-        const { id, isLiked, data } = action.payload;
-        const idx = state.items.findIndex((m) => m.id === id);
-        if (idx !== -1) {
-          if (typeof data?.likes === 'number') {
-            state.items[idx].likes = data.likes;
+        const item = state.items.find((i) => i.id === action.payload.id);
+        if (item) {
+          item.likes = action.payload.likes;
+          if (action.payload.liked) {
+            if (!state.likedIds.includes(item.id)) state.likedIds.push(item.id);
           } else {
-            state.items[idx].likes += isLiked ? 1 : -1;
+            state.likedIds = state.likedIds.filter((id) => id !== item.id);
           }
         }
-        if (isLiked) {
-          if (!state.likedIds.includes(id)) state.likedIds.push(id);
-        } else {
-          state.likedIds = state.likedIds.filter((likedId) => likedId !== id);
-        }
-      })
-      .addMatcher(
-        (action) => action.type.startsWith('maintenances/') && action.type.endsWith('/pending'),
-        (state) => {
-          state.loading = true;
-          state.error = null;
-        }
-      )
-      .addMatcher(
-        (action) =>
-          action.type.startsWith('maintenances/') &&
-          (action.type.endsWith('/fulfilled') || action.type.endsWith('/rejected')),
-        (state) => {
-          state.loading = false;
-        }
-      );
+      });
   },
 });
 
-export const { setFilter, resetFilter, clearMaintenances } = maintenancesSlice.actions;
+export const { setFilter, setCurrentPage, resetFilter } = maintenancesSlice.actions;
 export default maintenancesSlice.reducer;
