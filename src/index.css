@@ -954,3 +954,14 @@ body {
     padding-top: 0;
   }
 }
+
+
+/* ===== Убиваем старую плавающую навигацию полностью ===== */
+.nav,
+.nav__wrapper,
+.nav__links,
+.nav__auth,
+.nav__mobile-wrapper,
+.nav__mobile-menu {
+  display: none !important;
+}
