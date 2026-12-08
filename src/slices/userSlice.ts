@@ -1,86 +1,38 @@
-import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
-import { MOCK_USER } from '../data/mock'; // ✅ Импортируем мокового юзера
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 interface UserState {
-  isAuthenticated: boolean;
   username: string | null;
+  isAuthenticated: boolean;
   error: string | null;
 }
 
 const initialState: UserState = {
-  isAuthenticated: false,
   username: null,
+  isAuthenticated: false,
   error: null,
 };
-
-// ✅ Обновлённый thunk с поддержкой моков
-export const loginUser = createAsyncThunk<
-  { username: string },
-  { username: string; password: string },
-  { rejectValue: string }
->('user/login', async ({ username, password }, { rejectWithValue }) => {
-  try {
-    // Пытаемся войти через реальный API
-    await axios.post('/api/users/login', { username, password }, { withCredentials: true });
-    return { username };
-  } catch (err) {
-    // Если API недоступен или вернул ошибку — пробуем мок
-    if (username === MOCK_USER.username && password === MOCK_USER.password) {
-      console.log('🔑 Авторизация через mock-пользователя');
-      return { username: MOCK_USER.username };
-    }
-    
-    // Если и мок не подошёл — возвращаем ошибку
-    return rejectWithValue('Неверный логин или пароль');
-  }
-});
-
-export const logoutUser = createAsyncThunk<void, void>(
-  'user/logout',
-  async () => {
-    try {
-      await axios.post('/api/users/logout', {}, { withCredentials: true });
-    } catch {
-      // Игнорируем ошибку сети при выходе
-    }
-  }
-);
 
 const userSlice = createSlice({
   name: 'user',
   initialState,
   reducers: {
-    loginSuccess(state, action) {
+    loginSuccess: (state, action: PayloadAction<string>) => {
+      state.username = action.payload;
       state.isAuthenticated = true;
-      state.username = action.payload.username;
       state.error = null;
     },
-    logoutSuccess(state) {
-      state.isAuthenticated = false;
+    loginFailure: (state, action: PayloadAction<string>) => {
       state.username = null;
-      state.error = null;
-    },
-    loginFailure(state, action) {
+      state.isAuthenticated = false;
       state.error = action.payload;
     },
-  },
-  extraReducers: (builder) => {
-    builder
-      .addCase(loginUser.fulfilled, (state, action) => {
-        state.isAuthenticated = true;
-        state.username = action.payload.username;
-        state.error = null;
-      })
-      .addCase(loginUser.rejected, (state, action) => {
-        state.error = action.payload ?? 'Ошибка входа';
-      })
-      .addCase(logoutUser.fulfilled, (state) => {
-        state.isAuthenticated = false;
-        state.username = null;
-      });
+    logoutSuccess: (state) => {
+      state.username = null;
+      state.isAuthenticated = false;
+      state.error = null;
+    },
   },
 });
 
-export const { loginSuccess, logoutSuccess, loginFailure } = userSlice.actions;
+export const { loginSuccess, loginFailure, logoutSuccess } = userSlice.actions;
 export default userSlice.reducer;
