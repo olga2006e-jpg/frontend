@@ -37,14 +37,22 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
   background: var(--pale);
 }
 
-@media (min-width: 769px) {
+/* ДЕСКТОП: отступ сверху под плавающую навигацию */
+@media (min-width: 546px) {
   .app-page {
+    padding-top: 100px;
     padding-bottom: 0;
-    padding-top: 100px; /* место под плавающую навигацию */
+  }
+}
+
+/* МОБИЛКА: отступ снизу под нижнюю панель */
+@media (max-width: 545px) {
+  .app-page {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+    padding-top: 0;
   }
 }
 
@@ -89,7 +97,7 @@ body {
   margin-bottom: 20px;
 }
 
-/* ===== Навигация (по методичке) ===== */
+/* ===== Навигация (ДЕСКТОПНАЯ - плавающая сверху) ===== */
 .nav {
   width: calc(100% - 32px);
   max-width: 1200px;
@@ -161,87 +169,101 @@ body {
   background-color: #f0f0f0;
 }
 
-/* Мобильный бургер */
+/* Мобильный бургер (скрыт на десктопе) */
 .nav__mobile-wrapper {
   display: none;
-  height: 24px;
-  width: 24px;
-  transition: all .4s linear;
-  cursor: pointer;
-  position: relative;
-  align-items: center;
 }
 
-.nav__mobile-target {
-  height: 2px;
-  width: 100%;
-  background-color: #fff;
-  position: relative;
-  transition: all .2s linear;
-}
-
-.nav__mobile-wrapper.active .nav__mobile-target {
-  transform: rotate(45deg);
-}
-
-.nav__mobile-target::after,
-.nav__mobile-target::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  height: 2px;
-  width: 100%;
-  background-color: #fff;
-}
-
-.nav__mobile-target::after { top: -7px; }
-.nav__mobile-target::before { bottom: -7px; }
-
-.nav__mobile-wrapper.active .nav__mobile-target::after { display: none; }
-.nav__mobile-wrapper.active .nav__mobile-target::before {
-  top: 0;
-  transform: rotate(90deg);
-}
-
-.nav__mobile-menu {
-  position: absolute;
-  top: 40px;
-  right: 0;
-  flex-direction: column;
-  gap: 15px;
-  background-color: var(--blue);
-  padding: 20px;
-  min-width: 180px;
-  border-radius: 10px;
-  display: none;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.2);
-}
-
-.nav__mobile-wrapper.active .nav__mobile-menu {
-  display: flex;
-}
-
+/* ===== МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ (<= 545px) ===== */
 @media (max-width: 545px) {
+  /* Скрываем верхнюю плавающую навигацию на мобилках */
   .nav {
-    width: calc(100% - 32px);
-    top: 15px;
+    display: none !important;
   }
-  .nav__wrapper {
-    flex-direction: row;
+
+  /* Показываем новую нижнюю панель */
+  .bottom-nav {
+    display: flex !important;
   }
-  .nav__links {
-    display: none;
-  }
-  .nav__auth {
-    display: none;
-  }
-  .nav__mobile-wrapper {
-    display: flex;
-    margin-left: auto;
-  }
-  .app-page {
-    padding-top: 80px;
-  }
+}
+
+.bottom-nav {
+  /* По умолчанию скрыта на десктопе */
+  display: none;
+  
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: var(--blue);
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  z-index: 1000;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.15);
+}
+
+.bottom-nav__tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+
+.bottom-nav__tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  min-width: 72px;
+  text-decoration: none;
+}
+
+.bottom-nav__tab:hover {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.bottom-nav__tab.is-active {
+  color: #fff;
+  border-bottom-color: #fff;
+  font-weight: 700;
+}
+
+.bottom-nav__label {
+  white-space: nowrap;
+}
+
+.bottom-nav__auth {
+  margin-left: 12px;
+}
+
+.bottom-nav__auth-btn {
+  height: 36px;
+  padding: 0 18px;
+  background: #fff;
+  color: var(--blue);
+  border: none;
+  border-radius: 20px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.bottom-nav__auth-btn:hover {
+  background: #f0f0f0;
 }
 
 /* ===== Формы ===== */
@@ -419,13 +441,13 @@ body {
 }
 
 .maintenance-card {
-  flex: 1 1 300px; /* Базовая карточка 300px */
+  flex: 1 1 300px;
   max-width: 100%;
   padding: 15px;
   background-color: var(--card);
   border-radius: 10px;
   display: flex;
-  justify-content: space-between; /* Картинка слева, текст справа */
+  justify-content: space-between;
   gap: 15px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
 }
@@ -518,46 +540,38 @@ body {
   background: #2a96d0;
 }
 
-/* ===== АДАПТИВНОСТЬ КАРТОЧЕК (по методичке) ===== */
-
-/* На 1200px у нас уже 3-4 колонки, зададим чуть больший базис для планшетов */
+/* Адаптивность карточек */
 @media (max-width: 1200px) {
   .maintenance-card {
-    flex: 1 1 calc(50% - 10px); /* 2 колонки */
+    flex: 1 1 calc(50% - 10px);
   }
 }
 
-/* 768px -> 2 колонки */
 @media (max-width: 768px) {
   .maintenance-card {
     flex: 1 1 300px;
   }
 }
 
-/* 545px -> Карточки в столбик (по методичке "на мобильных не рекомендуется в строчку") */
 @media (max-width: 545px) {
   .maintenance-card {
-    flex: 1 1 100%; /* 1 колонка */
+    flex: 1 1 100%;
   }
 }
 
-/* 460px -> Перестраиваем внутренности карточки: картинка сверху */
 @media (max-width: 460px) {
   .maintenance-card {
-    flex-direction: column; /* Картинка сверху, текст снизу */
+    flex-direction: column;
     align-items: center;
     gap: 15px 0;
   }
-
   .card__img,
   .card__info {
     width: 100%;
   }
-
   .card__img img {
     height: 180px;
   }
-
   .card__actions {
     margin-top: 15px;
   }
@@ -583,7 +597,7 @@ body {
 @media (min-width: 546px) {
   .feed-page {
     align-items: center;
-    padding-top: 90px; /* под навигацию */
+    padding-top: 90px;
   }
   .reels {
     max-width: 440px;
@@ -670,7 +684,7 @@ body {
 .feed-description {
   display: -webkit-box;
   -webkit-line-clamp: 2;
-  line-clamp: 2; 
+  line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 13px;
@@ -702,6 +716,7 @@ body {
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
   transition: opacity 0.2s;
 }
+
 .toggle-description:hover {
   opacity: 0.75;
 }
@@ -764,38 +779,6 @@ body {
   text-align: center;
 }
 
-/* ===== Мобильная нижняя навигация (только <= 545px) ===== */
-@media (max-width: 545px) {
-  .nav {
-    top: auto;
-    bottom: 0;
-    width: 100%;
-    max-width: 100%;
-    height: 60px;
-    border-radius: 15px 15px 0 0;
-    padding: 0 10px;
-  }
-  .nav__links, .nav__auth {
-    display: none;
-  }
-  .nav__mobile-wrapper {
-    display: flex;
-    margin: 0 auto;
-  }
-  /* ✅ ГЛАВНОЕ: меню открывается ВВЕРХ, а не вниз */
-  .nav__mobile-menu {
-    top: auto;
-    bottom: 50px;
-    right: 10px;
-    left: auto;
-  }
-  .app-page {
-    padding-bottom: 60px;
-    padding-top: 0;
-  }
-}
-
-
 /* ===== Кастомные поля загрузки файлов ===== */
 .file-upload-wrapper {
   display: flex;
@@ -815,7 +798,6 @@ body {
   border-color: var(--sky);
 }
 
-/* Скрываем стандартный инпут, но оставляем его функциональным */
 .file-upload-input {
   display: none;
 }
