@@ -24,7 +24,7 @@ export default function BottomNav() {
   };
 
   const tabs = [
-    { path: "/feed", label: "Лента", icon: "📱" },
+    { path: "/feed", label: "Лента" },
     { path: "/catalog", label: "Транспорт" },
     { path: "/add", label: "Добавить", authRequired: true },
   ];
@@ -42,7 +42,6 @@ export default function BottomNav() {
               className={`bottom-nav__tab ${isActive ? "is-active" : ""}`}
               onClick={() => navigate(tab.path)}
             >
-              <span className="bottom-nav__icon">{tab.icon}</span>
               <span className="bottom-nav__label">{tab.label}</span>
             </button>
           );
