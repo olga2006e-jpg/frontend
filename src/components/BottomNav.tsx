@@ -25,8 +25,8 @@ export default function BottomNav() {
 
   const tabs = [
     { path: "/feed", label: "Лента", icon: "📱" },
-    { path: "/catalog", label: "Транспорт", icon: "🚛" },
-    { path: "/add", label: "Добавить", icon: "➕", authRequired: true },
+    { path: "/catalog", label: "Транспорт" },
+    { path: "/add", label: "Добавить", authRequired: true },
   ];
 
   return (
