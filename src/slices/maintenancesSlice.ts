@@ -30,8 +30,8 @@ interface MaintenancesState {
   error: string | null;
   isMockMode: boolean;
   filter: {
-    from: number | '';
-    to: number | '';
+    from: number | null;
+    to: number | null;
   };
   currentPage: number;
   totalPages: number;
@@ -45,7 +45,7 @@ const initialState: MaintenancesState = {
   loading: false,
   error: null,
   isMockMode: false,
-  filter: { from: '', to: '' },
+  filter: { from: null, to: null },
   currentPage: 1,
   totalPages: 0,
   total: 0,
@@ -73,10 +73,10 @@ export const getMaintenancesList = createAsyncThunk<
   if (USE_MOCKS) {
     let filtered = MOCK_MAINTENANCES;
 
-    if (from !== '') {
+    if (from !== null) {
       filtered = filtered.filter((item) => item.price_per_km >= Number(from));
     }
-    if (to !== '') {
+    if (to !== null) {
       filtered = filtered.filter((item) => item.price_per_km <= Number(to));
     }
 
@@ -102,8 +102,8 @@ export const getMaintenancesList = createAsyncThunk<
   // ----- Реальный API -----
   try {
     const response = await api.api.listMaintenancesApiMaintenancesGet({
-      tariff_from: from !== '' ? Number(from) : undefined,
-      tariff_to: to !== '' ? Number(to) : undefined,
+      tariff_from: from !== null ? Number(from) : undefined,
+      tariff_to: to !== null ? Number(to) : undefined,
       page: currentPage,
       limit: limit,
     });
@@ -200,7 +200,7 @@ const maintenancesSlice = createSlice({
   name: 'maintenances',
   initialState,
   reducers: {
-    setFilter(state, action: PayloadAction<{ from: number | ''; to: number | '' }>) {
+    setFilter(state, action: PayloadAction<{ from: number | null; to: number | null }>) {
       state.filter = action.payload;
       state.currentPage = 1;
     },
@@ -212,7 +212,7 @@ const maintenancesSlice = createSlice({
       state.loading = false;
       state.error = null;
       state.isMockMode = false;
-      state.filter = { from: '', to: '' };
+      state.filter = { from: null, to: null };
       state.currentPage = 1;
       state.totalPages = 0;
       state.total = 0;

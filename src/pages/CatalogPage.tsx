@@ -45,8 +45,8 @@ export default function CatalogPage() {
   };
 
   // Конвертируем "" в 0 для TariffFilter (если он ждёт number)
-  const filterFrom = filter.from !== "" ? Number(filter.from) : 0;
-  const filterTo = filter.to !== "" ? Number(filter.to) : 0;
+  const filterFrom = filter.from !== null ? Number(filter.from) : 0;
+  const filterTo = filter.to !== null ? Number(filter.to) : 0;
 
   return (
     <main className="app-page catalog-page">
@@ -66,10 +66,10 @@ export default function CatalogPage() {
             from={filterFrom}
             to={filterTo}
             onChangeFrom={(v: number) =>
-              dispatch(setFilter({ ...filter, from: v === 0 ? "" : v }))
+              dispatch(setFilter({ ...filter, from: v }))  // ✅ Передаём v напрямую, 0 остаётся 0
             }
             onChangeTo={(v: number) =>
-              dispatch(setFilter({ ...filter, to: v === 0 ? "" : v }))
+              dispatch(setFilter({ ...filter, to: v }))  // ✅ Передаём v напрямую
             }
             onSubmit={handleSearch}
           />
